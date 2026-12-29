@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Для Маши · С любовью</title>
+<style>
+:root{
+  --bg:#090206;
+  --ink:#fff0f5;
+  --soft:#f0b2c4;
+  --acc:#ff4d79;
+  --glass:rgba(24,4,13,.52);
+  --line:rgba(255,165,190,.22);
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  height:100%;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 50% 45%,#3d071b 0%,#17030b 55%,var(--bg) 100%);
+  color:var(--ink);
+  font:16px/1.5 Manrope,system-ui,-apple-system,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+canvas{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  touch-action:none;
+  cursor:grab;
+}
+canvas:active{cursor:grabbing}
+
+/* Экран включения с анимацией */
+#splash{
+  position:fixed;
+  inset:0;
+  z-index:20;
+  display:grid;
+  place-items:center;
+  padding:24px;
+  background:radial-gradient(circle at 50% 45%,rgba(90,12,38,.92),rgba(9,2,6,.98) 72%);
+  backdrop-filter:blur(12px);
+  transition:opacity .9s ease,transform .9s ease,visibility .9s ease;
+}
+#splash.hide{
+  opacity:0;
+  transform:scale(1.06);
+  visibility:hidden;
+  pointer-events:none;
+}
+.splash-card{
+  text-align:center;
+  max-width:460px;
+  padding:34px 28px;
+  border-radius:28px;
+  background:rgba(28,5,15,.68);
+  border:1px solid var(--line);
+  box-shadow:0 24px 80px rgba(0,0,0,.65),0 0 50px rgba(255,77,121,.18);
+  animation:cardIn .9s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes cardIn{
+  from{opacity:0;transform:translateY(22px) scale(.96)}
+  to{opacity:1;transform:none}
+}
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:5px 12px;
+  border-radius:999px;
+  font-size:12px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--soft);
+  border:1px solid rgba(255,165,190,.25);
+  background:rgba(255,77,121,.1);
+}
+.splash-card h1{
+  margin:16px 0 6px;
+  font:italic 600 clamp(34px,7vw,50px)/1.05 'Cormorant Garamond',Georgia,serif;
+  text-shadow:0 0 26px rgba(255,77,121,.55);
+}
+.splash-sub{
+  margin:0 0 18px;
+  color:var(--soft);
+  font-size:15px;
+  letter-spacing:.04em;
+}
+.splash-quote{
+  margin:0 0 24px;
+  padding:14px 16px;
+  border-radius:16px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,170,190,.14);
+  font:italic 15px/1.55 Georgia,serif;
+  color:#ffe3ec;
+}
+#enterBtn{
+  border:1px solid rgba(255,160,185,.55);
+  background:linear-gradient(135deg,#ff3b6b,#b51244);
+  color:#fff;
+  padding:14px 28px;
+  border-radius:999px;
+  font:600 15px/1 Manrope,system-ui,sans-serif;
+  letter-spacing:.04em;
+  cursor:pointer;
+  box-shadow:0 10px 32px rgba(255,59,107,.45);
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+#enterBtn:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 14px 40px rgba(255,59,107,.65)}
+#enterBtn:active{transform:scale(.98)}
+
+/* Шапка: Для Маши. С любовью + цитата */
+#header{
+  position:fixed;
+  top:max(14px,env(safe-area-inset-top));
+  left:50%;
+  transform:translateX(-50%);
+  z-index:4;
+  pointer-events:none;
+  text-align:center;
+  width:min(92vw,680px);
+  opacity:0;
+  transition:opacity 1.1s ease .25s;
+}
+body.started #header{opacity:1}
+#header .dedication{
+  font:italic 600 clamp(22px,4vw,32px)/1.1 'Cormorant Garamond',Georgia,serif;
+  text-shadow:0 0 22px rgba(255,77,121,.75),0 2px 12px #000;
+}
+#header .quote{
+  margin-top:4px;
+  font-size:clamp(11.5px,2.2vw,13.5px);
+  color:var(--soft);
+  text-shadow:0 1px 10px #000;
+  opacity:.92;
+}
+
+/* Счётчики слева */
+#stats{
+  position:fixed;
+  top:max(14px,env(safe-area-inset-top));
+  left:14px;
+  z-index:3;
+  pointer-events:none;
+  display:grid;
+  gap:2px;
+  padding:10px 14px;
+  border-radius:14px;
+  background:var(--glass);
+  border:1px solid var(--line);
+  backdrop-filter:blur(8px);
+  opacity:0;
+  transition:opacity 1s ease .4s;
+}
+body.started #stats{opacity:1}
+#stats div{display:flex;align-items:baseline;gap:8px}
+#stats b{font:600 18px/1.1 Manrope,sans-serif;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+#stats span{font-size:12px;color:var(--soft)}
+
+/* Метка 8D справа */
+#hint{
+  position:fixed;
+  top:max(16px,env(safe-area-inset-top));
+  right:14px;
+  z-index:3;
+  pointer-events:none;
+  padding:7px 12px;
+  border-radius:999px;
+  background:var(--glass);
+  border:1px solid var(--line);
+  color:var(--soft);
+  font:600 11px/1 Manrope,sans-serif;
+  letter-spacing:.12em;
+  opacity:0;
+  transition:opacity 1s ease .4s;
+}
+body.started #hint{opacity:1}
+
+/* Подпись снизу: язык + фраза */
+#cap{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:max(74px,calc(env(safe-area-inset-bottom) + 64px));
+  z-index:4;
+  pointer-events:none;
+  text-align:center;
+  padding:0 16px;
+  opacity:0;
+  transition:opacity .9s ease .35s;
+}
+body.started #cap{opacity:1}
+#cap .lang{
+  display:block;
+  font-size:12px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--soft);
+  margin-bottom:2px;
+  text-shadow:0 2px 10px #000;
+}
+#cap .phrase{
+  display:block;
+  font:italic 500 clamp(30px,6.2vw,52px)/1.1 'Cormorant Garamond',Georgia,serif;
+  text-shadow:0 0 24px rgba(255,77,121,.88),0 2px 16px #000;
+  transition:opacity .35s ease,transform .35s ease;
+}
+#cap.switching .phrase,#cap.switching .lang{
+  opacity:.15;
+  transform:translateY(6px);
+}
+
+/* Кнопки управления */
+#controls{
+  position:fixed;
+  bottom:max(16px,env(safe-area-inset-bottom));
+  left:0;
+  right:0;
+  z-index:5;
+  display:flex;
+  justify-content:center;
+  gap:8px;
+  padding:0 12px;
+  opacity:0;
+  transition:opacity 1s ease .5s;
+}
+body.started #controls{opacity:1}
+button.ctrl{
+  border:1px solid rgba(255,155,180,.35);
+  background:rgba(36,7,20,.82);
+  color:var(--ink);
+  border-radius:999px;
+  padding:10px 16px;
+  font:500 13px/1 Manrope,system-ui,sans-serif;
+  cursor:pointer;
+  backdrop-filter:blur(8px);
+  transition:background .2s ease,transform .15s ease;
+}
+button.ctrl:hover{background:rgba(255,77,121,.28)}
+button.ctrl:active{transform:scale(.96)}
+
+@media (max-width:640px){
+  #header{top:max(68px,calc(env(safe-area-inset-top) + 56px))}
+  #stats{transform:scale(.9);transform-origin:top left}
+}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="splash-card">
+    <div class="badge">8D · 40 языков</div>
+    <h1>Для Маши</h1>
+    <p class="splash-sub">С любовью — сердце из признаний</p>
+    <blockquote class="splash-quote" id="splashQuote"></blockquote>
+    <button id="enterBtn" type="button">♡ Зажечь сердце</button>
+  </div>
+</div>
+
+<header id="header">
+  <div class="dedication">Для Маши · С любовью</div>
+  <div class="quote" id="headerQuote"></div>
+</header>
+
+<aside id="stats" aria-live="off">
+  <div><b id="nW">0</b><span>фраз</span></div>
+  <div><b id="nL">0</b><span>букв</span></div>
+  <div><b id="nG">0</b><span>языков</span></div>
+</aside>
+
+<div id="hint">8D ПАРАЛЛАКС · СЕРДЦЕ СОБИРАЕТСЯ</div>
+
+<div id="cap">
+  <span class="lang" id="capLang">Русский язык</span>
+  <span class="phrase" id="capPhrase" dir="auto">Я тебя люблю</span>
+</div>
+
+<div id="controls">
+  <button class="ctrl" id="autoBtn" type="button">Ⅱ Авто</button>
+  <button class="ctrl" id="nextBtn" type="button">Далее ›</button>
+  <button class="ctrl" id="burstBtn" type="button">♡ Собрать</button>
+</div>
+
+<canvas id="scene"></canvas>
+
+<script>
+const QUOTES = [
+  '«Любовь — это когда чужое счастье становится главным смыслом твоего дня.»',
+  '«В мире миллионов голосов сердце всегда узнаёт один — твой.»',
+  '«Настоящая любовь не измеряется словами, но на каждом языке звучит одинаково.»'
+];
+
+const LANGS = [
+  ['Русский язык','Я тебя люблю'],
+  ['Английский язык','I love you'],
+  ['Французский язык','Je t’aime'],
+  ['Испанский язык','Te amo'],
+  ['Итальянский язык','Ti amo'],
+  ['Немецкий язык','Ich liebe dich'],
+  ['Португальский язык','Eu te amo'],
+  ['Японский язык','愛してる'],
+  ['Китайский язык','我爱你'],
+  ['Корейский язык','사랑해'],
+  ['Арабский язык','أحبك'],
+  ['Персидский язык','دوستت دارم'],
+  ['Турецкий язык','Seni seviyorum'],
+  ['Польский язык','Kocham cię'],
+  ['Греческий язык','Σ’ αγαπώ'],
+  ['Грузинский язык','მიყვარხარ'],
+  ['Армянский язык','Ես քեզ սիրում եմ'],
+  ['Украинский язык','Я тебе кохаю'],
+  ['Белорусский язык','Я цябе кахаю'],
+  ['Казахский язык','Мен сені сүйемін'],
+  ['Татарский язык','Мин сине яратам'],
+  ['Узбекский язык','Men seni sevaman'],
+  ['Азербайджанский язык','Səni sevirəm'],
+  ['Болгарский язык','Обичам те'],
+  ['Сербский язык','Волим те'],
+  ['Чешский язык','Miluji tě'],
+  ['Нидерландский язык','Ik hou van jou'],
+  ['Шведский язык','Jag älskar dig'],
+  ['Норвежский язык','Jeg elsker deg'],
+  ['Финский язык','Minä rakastan sinua'],
+  ['Исландский язык','Ég elska þig'],
+  ['Венгерский язык','Szeretlek'],
+  ['Румынский язык','Te iubesc'],
+  ['Литовский язык','Aš tave myliu'],
+  ['Латышский язык','Es tevi mīlu'],
+  ['Эстонский язык','Ma armastan sind'],
+  ['Индонезийский язык','Aku cinta kamu'],
+  ['Тайский язык','ฉันรักคุณ'],
+  ['Суахили','Nakupenda'],
+  ['Эсперанто','Mi amas vin']
+];
+
+(function(){
+  const quote = QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  document.getElementById('splashQuote').textContent = quote;
+  document.getElementById('headerQuote').textContent = quote;
+
+  const splash = document.getElementById('splash');
+  const enterBtn = document.getElementById('enterBtn');
+  const capEl = document.getElementById('cap');
+  const capLangEl = document.getElementById('capLang');
+  const capPhraseEl = document.getElementById('capPhrase');
+
+  const cv = document.getElementById('scene');
+  const g = cv.getContext('2d');
+
+  let W=0, H=0, D=1;
+  let started = false;
+  let angle = 0, tilt = 0, zoom = 1, manualZoom = 1;
+  let px = 0, py = 0, targetPx = 0, targetPy = 0; // 8D параллакс
+  let cx = 0, cy = 0;
+  let auto = true;
+  let shot = 0;
+  let focus = null;
+  let phase = performance.now();
+  let epoch = performance.now();
+  let last = epoch;
+  let assemble = epoch;
+  let velocity = 0.24;
+  let drag = null;
+
+  const colors = ['#ff5c8a','#ff9bb8','#ffd6e4','#fff2f7','#ff2e63'];
+  const rand = (a,b) => a + Math.random()*(b-a);
+  const clamp = x => Math.max(0, Math.min(1, x));
+  const ease = x => { x = clamp(x); return x*x*(3 - 2*x); };
+
+  function F(x,y,z){
+    const a = x*x + 2.25*z*z + y*y - 1;
+    return a*a*a - x*x*y*y*y - 0.1125*z*z*y*y*y;
+  }
+  function surface(){
+    const y = rand(-1,1), a = rand(0,Math.PI*2), r = Math.sqrt(1 - y*y);
+    const x = r*Math.cos(a), z = r*Math.sin(a);
+    let lo = 0, hi = 2;
+    for(let j=0;j<25;j++){
+      const m = (lo+hi)/2;
+      if(F(x*m,y*m,z*m) > 0) hi = m; else lo = m;
+    }
+    return [x*lo, y*lo - 0.13, z*lo];
+  }
+
+  const N = 1040;
+  const points = [];
+  for(let i=0;i<N;i++){
+    const p = surface();
+    const k = i < 760 ? 1 : rand(0.35, 0.94);
+    const li = i % LANGS.length;
+    points.push({
+      x:p[0]*k, y:p[1]*k, z:p[2]*k,
+      li, col:colors[i%colors.length],
+      sx:rand(-5,5), sy:rand(-4,4), sz:rand(-3,3),
+      delay:rand(0,1.6), inner:i>=760
+    });
+  }
+
+  const stars = Array.from({length:260}, () => [Math.random(), Math.random(), rand(0.35,1.9), rand(0,6.28)]);
+
+  const sprites = LANGS.map(([,phrase]) => {
+    const c = document.createElement('canvas');
+    const q = c.getContext('2d');
+    q.font = 'italic 54px "Cormorant Garamond", Georgia, serif';
+    const w = Math.ceil(q.measureText(phrase).width) + 48;
+    c.width = w; c.height = 104;
+    q.font = 'italic 54px "Cormorant Garamond", Georgia, serif';
+    q.textAlign = 'center'; q.textBaseline = 'middle';
+    q.fillStyle = '#fff2f7';
+    q.shadowColor = '#ff3b77';
+    q.shadowBlur = 14;
+    q.fillText(phrase, w/2, 52);
+    return c;
+  });
+
+  function resize(){
+    D = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W*D; cv.height = H*D;
+    g.setTransform(D,0,0,D,0,0);
+  }
+  resize();
+  addEventListener('resize', resize);
+
+  function setCaption(li){
+    capEl.classList.add('switching');
+    setTimeout(() => {
+      const [lang, phrase] = LANGS[li];
+      capLangEl.textContent = `${lang} · ${li + 1} / ${LANGS.length}`;
+      capPhraseEl.textContent = phrase;
+      capEl.classList.remove('switching');
+    }, 180);
+  }
+
+  function focusLang(li, resetPhase=true){
+    shot = (li + LANGS.length) % LANGS.length;
+    const candidates = points.filter(p => p.li === shot && !p.inner);
+    focus = candidates.reduce((a,b) => b.z > a.z ? b : a);
+    if(resetPhase) phase = performance.now();
+    setCaption(shot);
+  }
+
+  function nextLang(){
+    focusLang(shot + 1, true);
+  }
+
+  function rebuildHeart(){
+    assemble = performance.now();
+    phase = assemble;
+    focus = null;
+    manualZoom = 1;
+    shot = 0;
+    setCaption(0);
+  }
+
+  function project(p, t, build){
+    const f = ease((build - p.delay)/2.8);
+    const x = p.sx*(1-f) + p.x*f;
+    const y = p.sy*(1-f) + p.y*f;
+    const z = p.sz*(1-f) + p.z*f;
+
+    const a = angle + (1-f)*2.6;
+    const xx = x*Math.cos(a) + z*Math.sin(a);
+    const zz = -x*Math.sin(a) + z*Math.cos(a);
+    const yy = y*Math.cos(tilt) - zz*Math.sin(tilt);
+    const zzz = y*Math.sin(tilt) + zz*Math.cos(tilt);
+
+    const beat = 1 + 0.028*Math.pow(Math.max(0, Math.sin(t*4.6)), 8);
+    return {x:xx*beat, y:yy*beat, z:zzz*beat, p, f};
+  }
+
+  function frame(now){
+    const dt = Math.min(0.05, (now - last)/1000);
+    last = now;
+    const t = (now - epoch)/1000;
+    const build = (now - assemble)/1000;
+
+    if(started){
+      if(build > 3.6 && !focus) focusLang(0, true);
+      if(auto && !drag && build > 4.2 && focus && (now - phase > 6200)){
+        nextLang();
+      }
+    }
+
+    const age = (now - phase)/1000;
+    const close = focus ? ease(age/1.5)*(1 - ease((age - 4.4)/1.6)) : 0;
+
+    px += (targetPx - px)*Math.min(1, dt*6);
+    py += (targetPy - py)*Math.min(1, dt*6);
+
+    if(!drag){
+      angle += dt*velocity*(1 - close*0.85);
+      velocity += (0.24 - velocity)*0.025;
+      tilt += (py*0.35 - tilt)*Math.min(1, dt*3);
+    }
+
+    if(focus && close > 0.02){
+      const targetAngle = Math.atan2(-focus.x, focus.z);
+      const diff = Math.atan2(Math.sin(targetAngle - angle), Math.cos(targetAngle - angle));
+      angle += diff*dt*3.2*close;
+    }
+
+    const targetZoom = (1 + close*3.4)*manualZoom;
+    zoom += (targetZoom - zoom)*Math.min(1, dt*3.6);
+
+    const fp = focus ? project(focus, t, build) : {x:0, y:0};
+    cx += (fp.x*close*0.75 - cx)*dt*3.8;
+    cy += (fp.y*close*0.75 - cy)*dt*3.8;
+
+    g.clearRect(0,0,W,H);
+    const bg = g.createRadialGradient(W*(0.5 + px*0.08), H*(0.45 + py*0.08), 0, W/2, H/2, Math.max(W,H)*0.75);
+    bg.addColorStop(0,'#420922');
+    bg.addColorStop(0.55,'#17040e');
+    bg.addColorStop(1,'#070106');
+    g.fillStyle = bg;
+    g.fillRect(0,0,W,H);
+
+    for(let j=0;j<stars.length;j++){
+      const st = stars[j];
+      const sx = ((st[0]*W + t*2.5*st[2] + px*28*st[2])%W + W)%W;
+      const sy = ((st[1]*H + py*22*st[2])%H + H)%H;
+      g.globalAlpha = 0.16 + 0.42*(0.5 + 0.5*Math.sin(t*0.9 + st[3]));
+      g.fillStyle = '#ffc2d6';
+      g.beginPath();
+      g.arc(sx, sy, st[2], 0, Math.PI*2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+
+    const scale = Math.min(W*0.36, H*0.30);
+    const ox = W/2 + px*26;
+    const oy = H*0.46 + py*18;
+
+    const arr = points.map(p => project(p, t, build)).sort((a,b) => a.z - b.z);
+    for(let j=0;j<arr.length;j++){
+      const v = arr[j], p = v.p;
+      const dep = 4/(4 - v.z);
+      const x = ox + (v.x - cx)*scale*zoom*dep;
+      const y = oy - (v.y - cy)*scale*zoom*dep;
+      const sp = sprites[p.li];
+      const h = scale*0.098*zoom*dep;
+      const w = h*sp.width/sp.height;
+      if(x+w < 0 || x-w > W || y+h < 0 || y-h > H) continue;
+      const isFocused = focus && p.li === focus.li && !p.inner;
+      g.globalAlpha = isFocused
+        ? Math.min(1, 0.45 + close*0.65)
+        : Math.max(0.06, (0.18 + 0.66*clamp((v.z+1.3)/2.6))*(1 - close*0.72)*(p.inner ? 0.55 : 1));
+      g.drawImage(sp, x-w/2, y-h/2, w, h);
+    }
+    g.globalAlpha = 1;
+
+    const n = started ? Math.round(N*ease(build/3.6)) : 0;
+    document.getElementById('nW').textContent = n;
+    const avgLen = LANGS.reduce((s,[,phrase]) => s + phrase.replace(/\s/g,'').length, 0) / LANGS.length;
+    document.getElementById('nL').textContent = Math.round(n*avgLen);
+    document.getElementById('nG').textContent = Math.min(LANGS.length, Math.round((n/N)*LANGS.length));
+
+    requestAnimationFrame(frame);
+  }
+
+  enterBtn.addEventListener('click', () => {
+    started = true;
+    document.body.classList.add('started');
+    splash.classList.add('hide');
+    rebuildHeart();
+  });
+
+  const autoBtn = document.getElementById('autoBtn');
+  autoBtn.addEventListener('click', () => {
+    auto = !auto;
+    phase = performance.now();
+    autoBtn.textContent = auto ? 'Ⅱ Авто' : '▷ Авто';
+  });
+  document.getElementById('nextBtn').addEventListener('click', nextLang);
+  document.getElementById('burstBtn').addEventListener('click', rebuildHeart);
+
+  addEventListener('pointermove', e => {
+    targetPx = (e.clientX / Math.max(1, W) - 0.5)*2;
+    targetPy = (e.clientY / Math.max(1, H) - 0.5)*2;
+    if(!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    angle += dx*0.009;
+    tilt = Math.max(-0.8, Math.min(0.8, tilt + dy*0.005));
+    velocity = dx*0.14;
+    drag.m += Math.abs(dx) + Math.abs(dy);
+    drag.x = e.clientX; drag.y = e.clientY;
+  });
+
+  cv.addEventListener('pointerdown', e => {
+    drag = {x:e.clientX, y:e.clientY, m:0};
+    phase = performance.now();
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  function releaseDrag(){
+    if(drag && drag.m < 5) nextLang();
+    drag = null;
+    phase = performance.now();
+  }
+  cv.addEventListener('pointerup', releaseDrag);
+  cv.addEventListener('pointercancel', () => { drag = null; });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    manualZoom = Math.max(0.65, Math.min(2.4, manualZoom*Math.exp(-e.deltaY*0.001)));
+  }, {passive:false});
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
